@@ -72,7 +72,7 @@ public:
 	ssize_t WaitEvents(EPEvents& events, int timeout = 10) {
 		if (m_epollfd == -1) return -1;
 		EPEvents evs(EVENT_SIZE);
-		int ret = epoll_wait(m_epollfd, evs.data(), evs.size(), timeout);
+		int ret = epoll_wait(m_epollfd, evs.data(), (int)evs.size(), timeout);
 		if (ret == -1) {
 			if (errno == EINTR || errno == EAGAIN) {
 				return 0;
