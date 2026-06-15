@@ -1,5 +1,6 @@
 ﻿#include "Process.h"
 #include "Epoll.h"
+#include "Logger.h"
 
 int CreateClientServer(CProcess* proc)
 {
