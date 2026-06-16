@@ -20,7 +20,15 @@ public:
 		m_thread = 0;
 		m_bpaused = false;
 	}
-	~CThread() {}
+	~CThread() {
+		Stop();
+		m_bpaused = false;
+		if (m_function != NULL) {
+			CFunctionBase* temp = m_function;
+			m_function = NULL;
+			delete temp;
+		}
+	}
 	CThread(const CThread&) = delete;
 	CThread& operator= (const CThread&) = delete;
 public:
@@ -81,7 +89,7 @@ public:
 		}
 		return 0;
 	}
-	bool isValid() { return m_thread == 0; }
+	bool isValid() { return m_thread != 0; }
 private:
 	static void* ThreadEntry(void *arg) {
 		CThread* thiz = (CThread*)arg;

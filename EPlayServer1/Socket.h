@@ -99,6 +99,7 @@ public:
 	virtual int Close() {
 		m_status = 3;
 		if (m_socket != -1) {
+			unlink(m_param.ip);
 			int fd = m_socket;
 			m_socket = -1;
 			close(fd);
@@ -120,7 +121,6 @@ public:
 	CLocalSocket(): CSocketBase() {}
 	CLocalSocket(int fd) {
 		m_socket = fd;
-		//m_status = 1;
 	}
 	~CLocalSocket() override { Close(); }
 public:
@@ -133,8 +133,10 @@ public:
 		m_param = param;
 		int type = (m_param.attr & SOCK_ISUDP) ? SOCK_DGRAM : SOCK_STREAM;
 
-		if(m_socket == -1)
+		if (m_socket == -1)
 			m_socket = socket(PF_LOCAL, type, 0);
+		else m_status = 2;
+
 		if(m_socket == -1) {
 			return -2;
 		}
@@ -157,7 +159,9 @@ public:
 			if (ret == -1)
 				return -6;
 		}
-		m_status = 1;
+
+		if(m_status == 0)
+			m_status = 1;
 		return 0;
 	}
 	// 服务器 accept 客户端 connect
@@ -218,10 +222,12 @@ public:
 
 		ssize_t index = 0;
 		while (index < (ssize_t)data.size()) {
+			//printf("%s(%d):[%s] client=%d\n", __FILE__, __LINE__, __FUNCTION__, (int)m_socket);
 			ssize_t len = write(m_socket, (char*)data + index, data.size() - index);
+			//printf("%s(%d):[%s]len=%d client=%d\n", __FILE__, __LINE__, __FUNCTION__, (int)len, (int)m_socket);
 			if (len == 0) return -2;
 			if (len < 0) return -3;
-			len += index;
+			index += len;
 		}
 
 		return 0;

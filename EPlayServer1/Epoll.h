@@ -6,7 +6,7 @@
 #include <sys/signal.h>
 #include <memory.h>
 
-#define EVENT_SIZE	128
+#define EVENT_SIZE  128
 
 class EPollData
 {
