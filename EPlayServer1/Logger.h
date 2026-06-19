@@ -72,7 +72,7 @@ public:
 		if (m_file == NULL) return -2;
 		int ret = m_epoll.Create(1);
 		if (ret != 0) return -3;
-		m_server = new CLocalSocket();
+		m_server = new CSocket();
 		if (m_server == NULL) {
 			Close();
 			return -4;
@@ -109,7 +109,7 @@ public:
 	}
 	// 给其他非日志进程的进程和线程使用的
 	static void Trace(const LogInfo& info) {
-		static thread_local CLocalSocket client;
+		static thread_local CSocket client;
 		int ret = 0;
 		if (client == -1) {
 			ret = client.Init(CSocketParam("./log/server.sock", 0));
@@ -122,9 +122,15 @@ public:
 			printf("%s(%d):[%s]ret=%d client=%d\n", __FILE__, __LINE__, __FUNCTION__, ret, (int)client);
 			ret = client.Link();
 			printf("%s(%d):[%s]ret=%d client=%d\n", __FILE__, __LINE__, __FUNCTION__, ret, (int)client);
+			if (ret != 0) {
+				printf("errno: %d msg: %s\n", errno, strerror(errno));
+			}
 		}
 		ret = client.Send(info);
 		printf("%s(%d):[%s]ret=%d client=%d\n", __FILE__, __LINE__, __FUNCTION__, ret, (int)client);
+		if (ret != 0) {
+			printf("errno: %d msg: %s\n", errno, strerror(errno));
+		}
 	}
 	static Buffer GetTimeStr() {
 		Buffer result(128);

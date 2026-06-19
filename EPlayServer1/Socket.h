@@ -21,7 +21,8 @@ public:
 enum SockAttr {
 	SOCK_ISSERVER = 1,	// 是否服务器
 	SOCK_ISNONBLOCK = 2,	// 是否阻塞
-	SOCK_ISUDP = 4	// 是否为UDP
+	SOCK_ISUDP = 4,	// 是否为UDP
+	SOCK_ISIP = 8 // 是否为ip协议 1表示ip协议 0表示本地套接字
 };
 
 class CSocketParam {
@@ -39,6 +40,12 @@ public:
 		addr_in.sin_family = AF_INET;
 		addr_in.sin_port = htons(port);
 		addr_in.sin_addr.s_addr = inet_addr(ip);
+	}
+	CSocketParam(const sockaddr_in* addrin, int attr) {
+		this->ip = ip;
+		this->port = port;
+		this->attr = attr;
+		memcpy(&addr_in, addrin, sizeof(sockaddr_in));
 	}
 	CSocketParam(const Buffer& path, int attr) {
 		ip = path;
@@ -99,7 +106,8 @@ public:
 	virtual int Close() {
 		m_status = 3;
 		if (m_socket != -1) {
-			unlink(m_param.ip);
+			if ((m_param.attr & SOCK_ISSERVER) && !(m_param.attr & SOCK_ISIP))
+				unlink(m_param.ip);
 			int fd = m_socket;
 			m_socket = -1;
 			close(fd);
@@ -108,6 +116,8 @@ public:
 	}
 	virtual operator int() { return m_socket; }
 	virtual operator int() const { return m_socket; }
+	virtual operator sockaddr_in* () { return &m_param.addr_in; }
+	virtual operator const sockaddr_in* () const { return &m_param.addr_in; }
 protected:
 	// 套接字描述符，默认是-1
 	int m_socket;
@@ -116,13 +126,13 @@ protected:
 	CSocketParam m_param;
 };
 
-class CLocalSocket : public CSocketBase {
+class CSocket : public CSocketBase {
 public:
-	CLocalSocket(): CSocketBase() {}
-	CLocalSocket(int fd) {
+	CSocket(): CSocketBase() {}
+	CSocket(int fd) {
 		m_socket = fd;
 	}
-	~CLocalSocket() override { Close(); }
+	~CSocket() override { Close(); }
 public:
 	// 初始化服务器
 	virtual int Init(const CSocketParam& param) {
@@ -133,8 +143,12 @@ public:
 		m_param = param;
 		int type = (m_param.attr & SOCK_ISUDP) ? SOCK_DGRAM : SOCK_STREAM;
 
-		if (m_socket == -1)
-			m_socket = socket(PF_LOCAL, type, 0);
+		if (m_socket == -1) {
+			if(m_param.attr & SOCK_ISIP)
+				m_socket = socket(PF_INET, type, 0);
+			else 
+				m_socket = socket(PF_LOCAL, type, 0);
+		}
 		else m_status = 2;
 
 		if(m_socket == -1) {
@@ -143,7 +157,11 @@ public:
 
 		int ret = 0;
 		if (m_param.attr & SOCK_ISSERVER) {
-			ret = bind(m_socket, m_param.addrun(), sizeof(sockaddr_un));
+			if (m_param.attr & SOCK_ISIP)
+				ret = bind(m_socket, m_param.addrin(), sizeof(sockaddr_in));
+			else 
+				ret = bind(m_socket, m_param.addrun(), sizeof(sockaddr_un));
+
 			if (ret == -1) 
 				return -3;
 			ret = listen(m_socket, 32);
@@ -174,11 +192,20 @@ public:
 			if (pClient == NULL)
 				return -2;
 			CSocketParam param;
-			socklen_t len = sizeof(param.addrun());
-			int fd = accept(m_socket, param.addrun(), &len);
+			int fd = -1;
+			socklen_t len = 0;
+			if (m_param.attr & SOCK_ISIP) {
+				param.attr |= SOCK_ISIP;
+				len = sizeof(param.addrin());
+				fd = accept(m_socket, param.addrin(), &len);
+			}
+			else {
+				len = sizeof(param.addrun());
+				fd = accept(m_socket, param.addrun(), &len);
+			}
 			if (fd == -1)
 				return -3;
-			*pClient = new CLocalSocket(fd);
+			*pClient = new CSocket(fd);
 			if (*pClient == NULL)
 				return -4;
 			ret = (*pClient)->Init(param);
@@ -189,7 +216,11 @@ public:
 			}
 		}
 		else {
-			ret = connect(m_socket, m_param.addrun(), sizeof(sockaddr_un));
+			if (m_param.attr & SOCK_ISIP)
+				ret = connect(m_socket, m_param.addrin(), sizeof(sockaddr_in));
+			else 
+				ret = connect(m_socket, m_param.addrun(), sizeof(sockaddr_un));
+
 			if (ret != 0)
 				return -6;
 		}
