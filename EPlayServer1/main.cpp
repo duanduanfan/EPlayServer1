@@ -120,7 +120,7 @@ int old_test()
     return 0;
 }
 
-int main()
+int Main()
 {
     int ret = 0;
     CProcess proclog;
@@ -133,6 +133,79 @@ int main()
     ret = server.Init(&business);
     ERR_RETURN(ret, -3);
     ret = server.Run();
-    ERR_RETURN(ret, -4); 
+    ERR_RETURN(ret, -4);
     return 0;
 }
+
+#include "HttpParser.h"
+int http_test()
+{
+    Buffer str = "GET /favicon.ico HTTP/1.1\r\n"
+        "Host: 0.0.0.0=5000\r\n"
+        "User-Agent: Mozilla/5.0 (X11; U; Linux i686; en-US; rv:1.9) Gecko/2008061015 Firefox/3.0\r\n"
+        "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\r\n"
+		"Accept-Language: en-us,en;q=0.5\r\n"
+		"Accept-Encoding: gzip,deflate\r\n"
+		"Accept-Charset: ISO-8859-1,utf-8;q=0.7,*;q=0.7\r\n"
+		"Keep-Alive: 300\r\n"
+		"Connection: keep-alive\r\n"
+        "\r\n";
+    printf("1....\n");
+    CHttpParser parser;
+    size_t size = parser.Parser(str);
+    printf("2....\n");
+    if (parser.Error() != 0) {
+        printf("Errno: %d\n", parser.Error());
+        return -1;
+    }
+    if (size != 365) {
+        printf("size error: %lld\n", size);
+        return -2;
+    }
+    printf("method %d url %s\n", parser.Method(), (char*)parser.Url());
+    str = "GET /favicon.ico HTTP/1.1\r\n"
+        "Host: 0.0.0.0=5000\r\n"
+        "User-Agent: Mozilla/5.0 (X11; U; Linux i686; en-US; rv:1.9) Gecko/2008061015 Firefox/3.0\r\n"
+        "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\r\n";
+    size = parser.Parser(str);
+    printf("errno %d size %lld\n", parser.Error(), size);
+    if (parser.Error() != 0x7F) {
+        return -3;
+    }
+    if (size != 0) {
+        return -4;
+    }
+
+	UrlParser urlparser("https://www.baidu.com/s?ie=utf8&oe=utf8&wd=httplib&tn=98010089_dg&ch=3");
+	int ret = urlparser.Parser();
+    if (ret != 0) {
+		printf("urlparser.Parser() ret = %d\n", ret);
+        return -5;
+    }
+	printf("ie = %s\n", (char*)urlparser["ie"]);
+	printf("oe = %s\n", (char*)urlparser["oe"]);
+	printf("wd = %s\n", (char*)urlparser["wd"]);
+	printf("tn = %s\n", (char*)urlparser["tn"]);
+	printf("ch = %s\n", (char*)urlparser["ch"]);
+
+    UrlParser urlparser2("https://127.0.0.1:19811/?time=144000&salt=9527&user=test&sign=1234567890abcdef");
+    ret = urlparser2.Parser();
+    if (ret != 0) {
+        printf("urlparser2.Parser() ret = %d\n", ret);
+        return -6;
+    }
+    printf("time = %s\n", (char*)urlparser2["time"]);
+    printf("salt = %s\n", (char*)urlparser2["salt"]);
+    printf("user = %s\n", (char*)urlparser2["user"]);
+    printf("sign = %s\n", (char*)urlparser2["sign"]);
+	printf("host:%s port:%d\n", (char*)urlparser2.Host(), urlparser2.Port());
+    return 0;
+}
+
+int main()
+{
+    int ret = http_test();
+    printf("main:ret = %d\n", ret);
+    return ret;
+}
+
