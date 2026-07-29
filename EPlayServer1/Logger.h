@@ -129,7 +129,7 @@ public:
 		ret = client.Send(info);
 		printf("%s(%d):[%s]ret=%d client=%d\n", __FILE__, __LINE__, __FUNCTION__, ret, (int)client);
 		if (ret != 0) {
-			printf("errno: %d msg: %s\n", errno, strerror(errno));
+			//printf("errno: %d msg: %s\n", errno, strerror(errno));
 		}
 	}
 	static Buffer GetTimeStr() {

@@ -4,30 +4,8 @@
 #include <sys/un.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#include <string>
 #include <fcntl.h>
-
-class Buffer : public std::string {
-public:
-	Buffer() : std::string() {}
-	Buffer(size_t Size) : std::string() { resize(Size); }
-	Buffer(const std::string& str) : std::string(str) {}
-	Buffer(const char* str) : std::string(str) {}
-	Buffer(const char* str, size_t length) : std::string() {
-		resize(length);
-		memcpy((char*)c_str(), str, length);
-	}
-	Buffer(const char* begin, const char* end) : std::string() {
-		long int len = end - begin;
-		if (len > 0) {
-			resize(len);
-			memcpy((char*)c_str(), begin, len);
-		}
-	}
-	operator char* () { return (char*)c_str(); }
-	operator char* () const { return (char*)c_str(); }
-	operator const char* () const { return c_str(); }
-};
+#include "Public.h"
 
 enum SockAttr {
 	SOCK_ISSERVER = 1,	// ÊÇ·ñ·þÎñÆ÷
