@@ -59,10 +59,12 @@ public:
 	// Ä¬ÈÏ·µ»Ø80
 	int Port() const { return m_port; }
 	void SetUrl(const Buffer& url);
+	const Buffer Uri() const { return m_uri; }
 private:
 	Buffer m_url;
 	Buffer m_protocol;
 	Buffer m_host;
+	Buffer m_uri;
 	int m_port;
 	std::map<Buffer, Buffer> m_values;
 };

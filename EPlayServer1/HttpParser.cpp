@@ -156,7 +156,7 @@ UrlParser::UrlParser(const Buffer& url)
 
 int UrlParser::Parser()
 {
-	// 协议、域名和端口、url
+	// 协议、域名和端口、uri
 	//  解析协议
 	const char* pos = m_url;
 	const char* target = strstr(pos, "://");
@@ -186,11 +186,11 @@ int UrlParser::Parser()
 	// 解析uri
 	target = strchr(pos, '?');
 	if (target == NULL) {
-		m_url = pos;
+		m_uri = pos;
 		return 0;
 	}
 	else {
-		m_url = Buffer(pos, target);
+		m_uri = Buffer(pos, target);
 		// 解析Key和Value、键值对
 		pos = target + 1;
 		const char* t = NULL;
@@ -205,7 +205,7 @@ int UrlParser::Parser()
 				Buffer kv(pos, target);
 				t = strchr(kv, '=');
 				if (t == NULL) return -4;
-				m_values[Buffer(kv, t)] = Buffer(t + 1, kv + kv.size());
+				m_values[Buffer(kv, t)] = Buffer(t + 1, (char*)kv + kv.size());
 				pos = target + 1;  
 			}
 		} while (target != NULL);
