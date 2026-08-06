@@ -105,14 +105,13 @@ public:
     int SendSocket(int fd, const sockaddr_in* addrin) {
         struct msghdr msg;
         memset(&msg, 0, sizeof(msghdr));
-        iovec iov[2];
-        char buf[2][10] = { "edoyun", "jueding" };
-        iov[0].iov_base = (void*)addrin;
-        iov[0].iov_len = sizeof(sockaddr_in);
-        iov[1].iov_base = buf[1];
-        iov[1].iov_len = sizeof(buf[1]);
-        msg.msg_iov = iov;
-        msg.msg_iovlen = 2;
+        iovec iov;
+        char buf[20] = "";
+        memcpy(buf, addrin, sizeof(addrin));
+        iov.iov_base = (void*)addrin;
+        iov.iov_len = sizeof(buf);
+        msg.msg_iov = &iov;
+        msg.msg_iovlen = 1;
 
         // 下面的数据才是真正需要传递的数据
         //cmsghdr* cmsg = new cmsghdr;
@@ -128,6 +127,7 @@ public:
         ssize_t ret = sendmsg(pipes[1], &msg, 0);
         free(cmsg);
         if (ret == -1) {
+            printf("*****errno %d msg:%s\n", errno, strerror(errno));
             return -2;
         }
         return 0;
@@ -136,14 +136,12 @@ public:
     int RecvSocket(int& fd, sockaddr_in* addrin) {
         struct msghdr msg;
         memset(&msg, 0, sizeof(msghdr));
-        iovec iov[2];
-        char buf[][10] = { "", "" };
-        iov[0].iov_base = addrin;
-        iov[0].iov_len = sizeof(sockaddr_in);
-        iov[1].iov_base = buf[1];
-        iov[1].iov_len = sizeof(buf[1]);
-        msg.msg_iov = iov;
-        msg.msg_iovlen = 2;
+        iovec iov;
+        char buf[20] = "";
+        iov.iov_base = buf;
+        iov.iov_len = sizeof(buf);
+        msg.msg_iov = &iov;
+        msg.msg_iovlen = 1;
 
         //cmsghdr* cmsg = new cmsghdr;
         cmsghdr* cmsg = (cmsghdr*)calloc(1, CMSG_LEN(sizeof(int)));
@@ -158,6 +156,7 @@ public:
             free(cmsg);
             return -2;
         }
+        memcpy(addrin, buf, sizeof(sockaddr_in));
         fd = *(int*)CMSG_DATA(cmsg);
         free(cmsg);
         return 0;

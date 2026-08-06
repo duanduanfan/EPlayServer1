@@ -202,11 +202,13 @@ int Main()
     ERR_RETURN(ret, -1);
     ret = proclog.CreateSubProcess();
     ERR_RETURN(ret, -2);
+    printf("log success\n");
     CEdoyunPlayerServer business(2);
     CServer server;
     ret = server.Init(&business);
     ERR_RETURN(ret, -3);
     ret = server.Run();
+    printf("server success\n");
     ERR_RETURN(ret, -4);
     return 0;
 }

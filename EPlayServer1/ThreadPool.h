@@ -9,7 +9,7 @@ public:
 	CThreadPool() {
 		m_server = NULL;
 		timespec tp = { 0, 0 };
-		clock_gettime(CLOCK_REALTIME, &tp);
+		clock_gettime(CLOCK_REALTIME, &tp);	
 		char* buf = NULL;
 		asprintf(&buf, "%d.%d.sock", tp.tv_sec % 100000, tp.tv_nsec % 1000000);
 		if (buf != NULL) {

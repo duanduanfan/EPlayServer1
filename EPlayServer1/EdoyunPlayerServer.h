@@ -10,7 +10,7 @@
 DECLARE_TABLE_CLASS(edoyunLogin_user_mysql, _mysql_table_)
 DECLARE_MYSQL_FIELD(TYPE_INT, user_id, NOT_NULL | PRIMARY_KEY | AUTOINCREMENT, "INTEGER", "", "", "")
 DECLARE_MYSQL_FIELD(TYPE_VARCHAR, user_qq, NOT_NULL, "VARCHAR", "(15)", "", "")  //QQ号
-DECLARE_MYSQL_FIELD(TYPE_VARCHAR, user_phone, DEFAULT, "VARCHAR", "(11)", "'18888888888'", "")  //手机
+DECLARE_MYSQL_FIELD(TYPE_VARCHAR, user_phone, DEFAULT, "VARCHAR", "(11)", "", "")  //手机
 DECLARE_MYSQL_FIELD(TYPE_TEXT, user_name, NOT_NULL, "TEXT", "", "", "")    //姓名
 DECLARE_MYSQL_FIELD(TYPE_TEXT, user_nick, NOT_NULL, "TEXT", "", "", "")    //昵称
 DECLARE_MYSQL_FIELD(TYPE_TEXT, user_wechat, DEFAULT, "TEXT", "", "NULL", "")
@@ -30,8 +30,9 @@ DECLARE_MYSQL_FIELD(TYPE_TEXT, user_password, NOT_NULL, "TEXT", "", "", "")
 DECLARE_MYSQL_FIELD(TYPE_INT, user_birthday, NONE, "DATETIME", "", "", "")
 DECLARE_MYSQL_FIELD(TYPE_TEXT, user_describe, NONE, "TEXT", "", "", "")
 DECLARE_MYSQL_FIELD(TYPE_TEXT, user_education, NONE, "TEXT", "", "", "")
-DECLARE_MYSQL_FIELD(TYPE_INT, user_register_time, DEFAULT, "DATETIME", "", "LOCALTIME()", "")
+DECLARE_MYSQL_FIELD(TYPE_INT, user_register_time, DEFAULT, "DATETIME", "", "", "")
 DECLARE_TABLE_CLASS_EDN()
+
 
 /*
 	1. 客户端的地址问题
@@ -68,7 +69,7 @@ public:
 	virtual int BusinessProcess(CProcess* proc) override {
 		using namespace	std::placeholders;
 		int ret = 0;
-		m_db = new CMysqlClient();
+		m_db = new CMysqlClient(); 
 		if (m_db == NULL) {
 			TRACEE("no more memory!");
 			return -1;
@@ -100,6 +101,7 @@ public:
 		sockaddr_in addrin;
 		while (m_epoll != -1) {
 			int ret = proc->RecvSocket(sock, &addrin);
+			printf("RecvSocket ret=%d\n", ret);
 			if (ret < 0 || sock == 0) break;
 			CSocketBase* pClient = new CSocket(sock);
 			ret = pClient->Init(CSocketParam(&addrin, SOCK_ISIP));
@@ -157,6 +159,7 @@ private:
 				return -2;
 			}
 			Buffer uri = url.Uri();
+			TRACEI("**** uri = %s", (char*)uri);
 			if (uri == "login") {
 				//处理登录
 				Buffer time = url["time"];
@@ -241,11 +244,16 @@ private:
 					}
 					else if (events[i].events & EPOLLIN) {
 						CSocketBase* pClient = (CSocketBase*)events[i].data.ptr;
-						if (pClient != NULL) {
+						if (pClient) {
 							Buffer data;
 							ret = pClient->Recv(data);
-							WARN_CONTINUE(ret);
-							if (m_recvcallback != NULL) {
+							TRACEI("Recv ret=%d", ret);
+							if (ret <= 0) { 
+								TRACEW("ret = %d errno = %d msg = [%s]", ret, errno, strerror(errno));
+								m_epoll.Del(*pClient);
+								continue; 
+							}
+							if (m_recvcallback) {
 								(*m_recvcallback)(pClient, data);
 							}
 						}

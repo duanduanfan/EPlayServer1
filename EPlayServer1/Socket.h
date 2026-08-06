@@ -11,7 +11,8 @@ enum SockAttr {
 	SOCK_ISSERVER = 1,	// 是否服务器
 	SOCK_ISNONBLOCK = 2,	// 是否阻塞
 	SOCK_ISUDP = 4,	// 是否为UDP
-	SOCK_ISIP = 8 // 是否为ip协议 1表示ip协议 0表示本地套接字
+	SOCK_ISIP = 8, // 是否为ip协议 1表示ip协议 0表示本地套接字
+	SOCK_ISREUSE = 16 // 是否重用地址
 };
 
 class CSocketParam {
@@ -145,11 +146,19 @@ public:
 		}
 
 		int ret = 0;
+		if (m_param.attr & SOCK_ISREUSE) {
+			int option = 1;
+			ret = setsockopt(m_socket, SOL_SOCKET, SO_REUSEADDR, &option, sizeof(option));
+			if (ret == -1) return -7;
+		}
 		if (m_param.attr & SOCK_ISSERVER) {
 			if (m_param.attr & SOCK_ISIP)
 				ret = bind(m_socket, m_param.addrin(), sizeof(sockaddr_in));
-			else 
+			else
+			{
+				unlink(m_param.ip);
 				ret = bind(m_socket, m_param.addrun(), sizeof(sockaddr_un));
+			}
 
 			if (ret == -1) 
 				return -3;
@@ -166,7 +175,7 @@ public:
 			if (ret == -1)
 				return -6;
 		}
-
+		
 		if(m_status == 0)
 			m_status = 1;
 		return 0;
@@ -220,12 +229,13 @@ public:
 	virtual int Recv(Buffer& data) {
 		if (m_status < 2 || m_socket == -1)
 			return -1;
-
+		data.resize(1024 * 1024);
 		ssize_t len = read(m_socket, data, data.size());
 		if (len > 0) {
 			data.resize(len);
 			return (int)len;	// 收到数据
 		}
+		data.clear();
 		if (len < 0) {
 			if (errno == EINTR || errno == EAGAIN) {
 				data.clear();
@@ -254,6 +264,7 @@ public:
 	}
 	// 关闭套接字
 	virtual int Close() {
+
 		return CSocketBase::Close();
 	}
 };
